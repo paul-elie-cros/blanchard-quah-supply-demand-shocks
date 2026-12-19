@@ -1,0 +1,567 @@
+\documentclass[12pt,a4paper]{article}
+
+%==========================================================================
+% Packages
+%==========================================================================
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage[english]{babel}
+\usepackage{lmodern}
+\usepackage[margin=2cm]{geometry}
+\usepackage{amsmath,amssymb}
+\usepackage{graphicx}
+\usepackage{booktabs}
+\usepackage{caption}
+\usepackage{placeins}
+\usepackage{setspace}
+\usepackage{xcolor}
+\usepackage[authoryear,round]{natbib}
+\usepackage[colorlinks=true,linkcolor=blue!50!black,citecolor=blue!50!black,urlcolor=blue!50!black]{hyperref}
+\usepackage{float}
+\usepackage[section]{placeins}
+
+\graphicspath{{../results/}}     % PNG files produced by blanchard_quah.R
+\onehalfspacing
+\captionsetup{font=small,labelfont=bf}
+
+
+%==========================================================================
+\title{\textbf{Supply and Demand Disturbances in the US Economy:\\
+Revisiting Blanchard and Quah (1989) with Data up to 2025}}
+\author{Paul Cros \and Maximilian Rosig \and Antonio Soria \and Santiago Torres\\[4pt]
+\small M2 Economics of Global Risks -- Toulouse School of Economics}
+\date{January 2027}
+%==========================================================================
+
+\begin{document}
+\maketitle
+\begin{abstract}
+\noindent We revisit \citet{BQ1989} with US quarterly data from 1948 to 2025. A bivariate VAR in real per capita GDP growth and the unemployment rate is identified with the long-run restriction that demand disturbances have no permanent effect on the level of output. Over the full sample, supply disturbances account for most of the forecast error variance of output at all horizons (about 85\% after one year), whereas demand disturbances account for 90\% of the variance of unemployment on impact and about 55\% in the long run. Sub-sample estimates show that the contribution of demand disturbances to output fluctuations has declined since 1984, in line with the Great Moderation, and is below 10\% at all horizons in the 2000--2025 sample, where estimates are imprecise. The original BQ result, which attributes most short-run output fluctuations to demand, is approximately reproduced on their sample with their treatment of trends. The difference with our baseline reflects both the treatment of low-frequency movements (trend breaks), to which long-run restrictions are sensitive \citep{Fernald2007}, and the sample period. A historical decomposition documents the role of each shock during US recessions and during the post-2008 and post-Covid periods.
+\end{abstract}
+
+\setcounter{tocdepth}{1}
+\newpage
+\tableofcontents
+\newpage
+\vspace{1em}
+
+%==========================================================================
+\section{Introduction}
+%==========================================================================
+
+Are business cycles driven by demand or by supply? \citet{BQ1989} proposed an answer that relies on a single theoretical restriction: if demand disturbances only have transitory effects on output while supply disturbances (technology, productivity, labour supply) can have permanent ones, a VAR in output growth and unemployment can be used to recover both shocks and to measure their relative importance. Their main finding was that demand disturbances have hump-shaped effects on output and unemployment that disappear after a few years, while supply disturbances have effects on output that build up over time to a permanent level. Like BQ, we use the terms ``shocks'' and ``disturbances'' interchangeably.
+
+This project revisits their exercise with data up to 2025, i.e.\ with almost four additional decades that include the Great Moderation, the 2008 financial crisis, the Covid-19 recession and the post-pandemic recovery. We follow the instructions of the project: a bivariate setup with real per capita GDP growth and the unemployment rate, impulse response functions (IRFs) to supply and demand shocks with confidence intervals, a forecast error variance decomposition (FEVD), sub-sample experiments with a focus on the recent period, and a discussion of specific episodes.
+
+Our main findings are the following. (i) Over 1949--2025, supply disturbances explain the bulk of output fluctuations at all horizons, while demand disturbances are the main driver of unemployment, especially at short horizons. (ii) The importance of demand disturbances for output has declined after 1984 and is small in the 2000--2025 sample, although estimates on this short sample are imprecise. (iii) The original BQ result is approximately reproduced on their sample when we apply their treatment of trends; the difference with our baseline reflects both the treatment of low-frequency movements in output growth and unemployment and the sample period. (iv) The historical decomposition attributes the 1973--75 and 1990--91 recessions mainly to supply disturbances, and the rise in unemployment during the 1981--82 and 2007--09 recessions mainly to demand disturbances. In 2021--2022, demand disturbances raise output and lower unemployment.
+
+Section~\ref{sec:method} presents the setup and the methodology, Section~\ref{sec:data} the data, Section~\ref{sec:results} the full-sample results, Section~\ref{sec:subsamples} the replication of BQ and the sub-sample analysis, Section~\ref{sec:robust} the robustness checks, Section~\ref{sec:episodes} the episodes, and Section~\ref{sec:limits} the limitations. The R code used for all estimations, figures and tables is provided in a separate file (\texttt{blanchard\_quah.R}).
+
+%==========================================================================
+\section{Setup and methodology}\label{sec:method}
+%==========================================================================
+
+\subsection{The bivariate VAR}
+
+Let $y_t$ denote the log of real GDP per capita and $u_t$ the unemployment rate. The vector of observables is
+\[
+X_t = \begin{pmatrix} \Delta y_t \\ u_t \end{pmatrix},
+\]
+where output enters in first differences, because its level is non-stationary, and unemployment enters in level, without transformation. We estimate a reduced-form VAR($p$) by OLS, equation by equation:
+\begin{equation}\label{eq:var}
+X_t = c + \Gamma D_t + \sum_{j=1}^{p} A_j X_{t-j} + \varepsilon_t, \qquad \mathbb{E}[\varepsilon_t \varepsilon_t'] = \Sigma,
+\end{equation}
+where $c$ is a vector of constants and $D_t$ a vector of impulse dummies for the Covid period (see Section~\ref{sec:covid}). Provided the VAR is stable, it has the moving-average representation
+\begin{equation}
+X_t = \mu_t + C(L)\,\varepsilon_t, \qquad C(L) = A(L)^{-1} = \sum_{h\geq 0} C_h L^h, \quad C_0 = I,
+\end{equation}
+where $A(L) = I - \sum_j A_j L^j$ and $\mu_t$ collects the deterministic terms. The matrices $C_h$ are obtained recursively as $C_h = \sum_{j=1}^{\min(h,p)} A_j C_{h-j}$.
+
+\subsection{Identification: the long-run restriction}
+
+The reduced-form innovations are linear combinations of two orthogonal structural shocks, a supply shock $\eta^s_t$ and a demand shock $\eta^d_t$:
+\begin{equation}
+\varepsilon_t = B_0\,\eta_t, \qquad \eta_t = \begin{pmatrix}\eta^s_t\\ \eta^d_t\end{pmatrix}, \qquad \mathbb{E}[\eta_t\eta_t'] = I,
+\end{equation}
+so that $B_0B_0' = \Sigma$ and the structural moving-average representation is $X_t = \mu_t + \Theta(L)\eta_t$ with $\Theta_h = C_h B_0$. Since $\Sigma$ is symmetric, $B_0B_0'=\Sigma$ provides three equations for the four elements of $B_0$; one more restriction is needed.
+
+Following BQ, we assume that demand shocks have no long-run effect on the \emph{level} of output. Since output enters in first differences, the long-run effect of $\eta_t$ on $y_{t+h}$ when $h\to\infty$ is the first row of
+\[
+\Theta(1) = \sum_{h\geq0}\Theta_h = C(1)\,B_0 = A(1)^{-1}B_0,
+\]
+and the restriction reads $[\Theta(1)]_{12} = 0$: the long-run multiplier matrix is lower triangular. Because $\Theta(1)\Theta(1)' = C(1)\Sigma C(1)'$, it is obtained as the lower Cholesky factor of the long-run covariance matrix of $X_t$, and the impact matrix follows:
+\begin{equation}
+\Theta(1) = \mathrm{chol}\big(C(1)\,\Sigma\, C(1)'\big), \qquad B_0 = A(1)\,\Theta(1).
+\end{equation}
+By construction $B_0B_0'=\Sigma$. Since unemployment is assumed to be stationary, neither shock affects it in the long run; the restriction only concerns output. An augmented Dickey--Fuller test with a constant and four lags rejects a unit root in the unemployment rate at the 1\% level on the full sample ($t=-3.82$), but only at the 10\% level on data ending in 2019 ($t=-2.82$).
+
+\paragraph{Sign normalisation.} The identification pins down the shocks up to their sign. We normalise the supply shock so that it raises output in the long run ($[\Theta(1)]_{11}>0$) and the demand shock so that it \emph{lowers unemployment on impact} ($[B_0]_{22}<0$). We normalise the demand shock on unemployment because its impact effect on output is close to zero in some sub-samples (2000--2025), which would make a normalisation on output arbitrary.
+
+\subsection{Impulse responses, variance decomposition and historical decomposition}
+
+\paragraph{Response of the level of output.} The VAR delivers the responses of output \emph{growth}. As required, we report the response of the \emph{log level} of output, obtained by cumulating the growth responses:
+\begin{equation}
+\frac{\partial y_{t+h}}{\partial \eta^j_t} = \sum_{i=0}^{h} [\Theta_i]_{1j}, \qquad \frac{\partial u_{t+h}}{\partial \eta^j_t} = [\Theta_h]_{2j}.
+\end{equation}
+The response of unemployment is not cumulated. All shocks are one standard deviation; output responses are in percent and unemployment responses in percentage points.
+
+\paragraph{Forecast error variance decomposition.} Let $R_i(j)$ denote the response at horizon $i$ of the variable of interest (log output level or unemployment) to shock $j$. The share of shock $j$ in the $h$-step ahead forecast error variance is
+\begin{equation}
+\omega_j(h) = \frac{\sum_{i=0}^{h-1} R_i(j)^2}{\sum_{k\in\{s,d\}}\sum_{i=0}^{h-1} R_i(k)^2}.
+\end{equation}
+The FEVD answers the central question of the project: which shock is the main driver of output and unemployment fluctuations at each horizon? By construction, the share of demand in the variance of output tends to zero as $h\to\infty$.
+
+\paragraph{Historical decomposition.} The structural shocks are recovered as $\hat\eta_t = B_0^{-1}\hat\varepsilon_t$. The contribution of shock $j$ to variable $k$ at date $t$ is $\sum_{i=0}^{t-1}[\Theta_i]_{kj}\,\hat\eta^j_{t-i}$; the remainder is due to deterministic terms (constant, Covid dummies) and initial conditions. Contributions to output growth are cumulated to obtain contributions to the log level of output.
+
+\subsection{Lag selection}
+
+The lag length is selected with the Akaike (AIC), Schwarz (BIC) and Hannan--Quinn (HQ) criteria, computed on a common sample for $p=1,\dots,12$ \citep{Lutkepohl2005}:
+\[
+\mathrm{IC}(p) = \ln\big|\hat\Sigma_{ML}(p)\big| + c_T\,\frac{pK^2}{T}, \qquad c_T = 2 \ (\text{AIC}),\ \ln T\ (\text{BIC}),\ 2\ln\ln T\ (\text{HQ}).
+\]
+Table~\ref{tab:lags} reports the criteria on the full sample. The AIC selects $p=5$, while BIC and HQ select $p=2$. We retain the AIC choice for the baseline. The long-run restriction depends on $A(1)=I-\sum_j A_j$, i.e.\ on the sum of all autoregressive coefficients: omitting relevant dynamics biases the estimate of $A(1)$ and hence the identification. More generally, \citet{FaustLeeper1997} show that inference based on long-run restrictions is unreliable unless strong conditions hold, in particular restrictions linking short-run and long-run dynamics. The cost of over-parameterisation is limited with more than 300 observations. Section~\ref{sec:robust} shows that results with $p=4$ and $p=8$ are close, and re-estimates the sub-samples with the lag length selected by the AIC on each of them.
+
+\begin{table}[!htbp]
+\centering
+\caption{Lag selection criteria, full sample}\label{tab:lags}
+\begin{tabular}{cccc}
+\toprule
+$p$ & AIC & BIC & HQ \\
+\midrule
+1 & $-3.369$ & $-3.320$ & $-3.350$ \\
+2 & $-3.608$ & $\mathbf{-3.509}$ & $\mathbf{-3.568}$ \\
+3 & $-3.615$ & $-3.467$ & $-3.556$ \\
+4 & $-3.598$ & $-3.400$ & $-3.519$ \\
+5 & $\mathbf{-3.639}$ & $-3.392$ & $-3.540$ \\
+6 & $-3.617$ & $-3.320$ & $-3.498$ \\
+8 & $-3.598$ & $-3.202$ & $-3.439$ \\
+12 & $-3.543$ & $-2.949$ & $-3.305$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+{\footnotesize Note: minimum of each criterion in bold. Criteria computed on a common sample; $p=7,9,10,11$ omitted for readability.}
+\end{table}
+
+\subsection{Inference: bootstrap confidence bands}
+
+Confidence bands for the IRFs and the FEVD are obtained with a recursive-design residual bootstrap. In each of the 1{,}000 replications, the reduced-form residuals are resampled with replacement, artificial series are generated recursively from the estimated VAR with the observed initial values, the VAR is re-estimated and the shocks are re-identified with the same long-run restriction and sign normalisation. Draws implying an explosive VAR are discarded (none in the baseline). We report percentile bands at the 68\% and 90\% levels. We do not apply the bias correction of \citet{Kilian1998}, which would mainly matter for the shortest sub-samples.
+
+Resampling residuals independently assumes that they are identically distributed, whereas their standard deviation falls by about half after 1984 (Section~\ref{sec:resid}). As a check, we recompute the baseline bands with the residual-based moving block bootstrap (MBB) of \citet{BJT2016}. The MBB is valid under conditional heteroskedasticity of unknown form, including for the residual covariance matrix and hence for structural impulse responses. Neither scheme is designed for a permanent change in the unconditional variance such as the Great Moderation, so the comparison is only a sensitivity check. Blocks of $\ell = \mathrm{round}(n^{1/3}) = 7$ consecutive residuals are drawn with replacement and centred position by position. We do not use the wild bootstrap: it is valid for the autoregressive coefficients \citep{GoncalvesKilian2004} but not for the residual covariance matrix, on which the impact matrix $B_0$ depends \citep{BJT2016}. Table~\ref{tab:boot} compares the two sets of bands. The MBB bands are slightly wider for the long-run responses and the long-run variance shares. The main difference concerns the response of output to a demand shock: with the MBB, the 90\% band includes zero on impact (lower bound $-0.02$) and from the fourth quarter onward, against the fifth quarter onward with the iid bootstrap. With both schemes, the response is positive and significant at the 90\% level in quarters 1 to 3.
+
+\begin{table}[!htbp]
+\centering
+\caption{90\% bands: iid bootstrap and moving block bootstrap, baseline}\label{tab:boot}
+\begin{tabular}{lccc}
+\toprule
+ & Estimate & iid bootstrap & MBB \\
+\midrule
+\multicolumn{4}{l}{\emph{Impulse responses}} \\
+\quad Output, supply shock, impact & 0.77 & $[0.53, 0.83]$ & $[0.53, 0.84]$ \\
+\quad Output, supply shock, 40 quarters & 1.07 & $[0.67, 1.41]$ & $[0.62, 1.43]$ \\
+\quad Output, demand shock, impact & 0.27 & $[0.04, 0.58]$ & $[-0.02, 0.56]$ \\
+\quad Output, demand shock, 4 quarters & 0.36 & $[0.03, 0.82]$ & $[-0.02, 0.78]$ \\
+\quad Unemployment, demand shock, impact & $-0.25$ & $[-0.27, -0.20]$ & $[-0.27, -0.19]$ \\
+\addlinespace
+\multicolumn{4}{l}{\emph{Share of demand shocks in the FEV (\%)}} \\
+\quad Output, 1 quarter & 11.0 & $[0.6, 54.3]$ & $[0.2, 51.7]$ \\
+\quad Unemployment, 1 quarter & 90.2 & $[64.3, 99.9]$ & $[62.0, 99.9]$ \\
+\quad Unemployment, 40 quarters & 55.4 & $[27.9, 94.4]$ & $[23.9, 93.3]$ \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+{\footnotesize Note: output in \%, unemployment in pp. 1{,}000 replications for each scheme. MBB: block length 7.}
+\end{table}
+
+\subsection{Residual diagnostics}\label{sec:resid}
+
+We test for residual autocorrelation with two tests. The multivariate portmanteau test (16 lags) assumes a constant residual variance. This assumption does not hold in our sample: the standard deviation of the residuals falls by about half after 1984 in both equations (from 1.04 to 0.54 in the output equation and from 0.32 to 0.18 in the unemployment equation, 1949--1983 against 1984--2019). Under such heteroskedasticity, the portmanteau test tends to reject too often. We therefore use as our main diagnostic the heteroskedasticity-robust LM test of \citet{Wooldridge1991}, applied equation by equation. The $h$ lags of \emph{both} residuals are first regressed on the VAR regressors; the statistic is then $n - \mathrm{SSR}$ from the regression of a vector of ones on the products of these residuals with the equation's residual, and is asymptotically $\chi^2(2h)$ under the null.
+
+Table~\ref{tab:diag} reports the results for the baseline. The robust test does not reject the null hypothesis of no autocorrelation at 1, 2 and 4 lags in either equation. At 8 lags, it rejects at the 5\% level for the unemployment equation ($p=0.044$), but not at the 1\% level. The portmanteau test rejects ($p=0.002$). Since the robust test does not reject at 1, 2 and 4 lags, we attribute this rejection to the change in volatility. Section~\ref{sec:covid} explains why we use five Covid dummies.
+
+\begin{table}[!htbp]
+\centering
+\caption{Residual autocorrelation tests, baseline VAR(5)}\label{tab:diag}
+\begin{tabular}{lcc}
+\toprule
+ & $\Delta y$ equation & $u$ equation \\
+\midrule
+Robust LM test, 1 lag  & 0.535 & 0.872 \\
+Robust LM test, 2 lags & 0.712 & 0.881 \\
+Robust LM test, 4 lags & 0.902 & 0.342 \\
+Robust LM test, 8 lags & 0.422 & 0.044 \\
+\midrule
+Portmanteau, 16 lags (system) & \multicolumn{2}{c}{0.002} \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+{\footnotesize Note: $p$-values. Robust LM: \citet{Wooldridge1991} heteroskedasticity-robust test including lags of both residuals. Largest modulus of the companion matrix eigenvalues: 0.927 (stable VAR).}
+\end{table}
+
+%==========================================================================
+\section{Data}\label{sec:data}
+%==========================================================================
+
+\subsection{Series and transformations}
+
+All series come from FRED (Federal Reserve Bank of St.\ Louis):
+\begin{itemize}
+  \item \textbf{GDPC1}: real GDP, billions of chained 2017 dollars, quarterly, seasonally adjusted;
+  \item \textbf{CNP16OV}: civilian non-institutional population aged 16 and over, monthly;
+  \item \textbf{UNRATE}: civilian unemployment rate, monthly, seasonally adjusted.
+\end{itemize}
+Monthly series are converted to quarterly frequency by averaging. Output growth is $\Delta y_t = 100\times\Delta\ln(\text{GDPC1}_t/\text{CNP16OV}_t)$, with CNP16OV corrected as described in Section~\ref{sec:popcorr}. We use the civilian population aged 16 and over because it is the population covered by the household survey from which the unemployment rate is computed, which keeps the two variables consistent. The sample runs from 1948Q2 to 2025Q4; with five lags, the estimation sample starts in 1949Q3 (306 observations). We stop in 2025Q4 because more recent quarters are subject to larger revisions. The data were downloaded on 15 December 2026; since FRED series are revised over time, the data files used are provided with the code. The October 2025 household survey was not collected because of the federal government shutdown, so the 2025Q4 values of UNRATE and CNP16OV are averages of November and December. Figure~\ref{fig:data} shows the two series.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{data_series.png}
+\caption{Real GDP per capita growth and unemployment rate, 1948Q2--2025Q4. Shaded areas: NBER recessions. Output growth in 2020Q2 and 2020Q3 is truncated in the plot.}\label{fig:data}
+\end{figure}
+
+\subsection{Correction of the population controls}\label{sec:popcorr}
+
+The Bureau of Labor Statistics periodically introduces new population controls in the Current Population Survey, now every January, typically after a census or a revision of immigration estimates, and does not revise past data. The CNP16OV series therefore contains level jumps between December and January. Left untreated, these jumps translate into spurious falls in per capita output growth in the first quarter, which the VAR interprets as negative supply shocks. For instance, untreated per capita growth is $-1.03\%$ in 2000Q1 and $-1.21\%$ in 2025Q1, a fall that does not appear in total real GDP.
+
+We correct the series as follows: each January log change is replaced by the median monthly log change of the twelve surrounding months, and the excess, i.e.\ the jump, is removed from all subsequent observations. Growth rates are then free of these breaks, while the level of the series is shifted by a constant after each corrected January, which does not affect the VAR. Table~\ref{tab:pop} lists the largest adjustments. After correction, per capita growth is $+0.10\%$ in 2000Q1 and $-0.16\%$ in 2025Q1. Section~\ref{sec:robust} shows that results are robust to using the uncorrected series or the BEA total population (FRED series B230RC0Q173SBEA). The correction does, however, change the interpretation of the 2001 recession (Section~\ref{sec:episodes}).
+
+\begin{table}[!htbp]
+\centering
+\caption{Largest January population-control adjustments removed from CNP16OV}\label{tab:pop}
+\begin{tabular}{lcccccccc}
+\toprule
+Year & 1953 & 1960 & 1972 & 1990 & 2000 & 2003 & 2012 & 2025 \\
+\midrule
+Jump (\%) & 0.65 & 0.37 & 0.57 & 0.59 & 1.13 & 0.42 & 0.62 & 1.05 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\subsection{Treatment of the Covid period}\label{sec:covid}
+
+Per capita output growth was $-8.4\%$ in 2020Q2 and $+7.3\%$ in 2020Q3, and the unemployment rate rose from 3.8\% to 13\% in one quarter. The movement in output growth is more than twice as large as any earlier quarterly movement, and the increase in unemployment more than five times the largest earlier quarterly increase; left untreated, these observations would dominate the estimation. We include one impulse dummy per quarter from 2020Q1 (onset of the lockdowns) to 2021Q1 (reopening and stimulus payments) in each equation. With dummies on 2020Q2--2020Q3 only, the rebound of late 2020 remains in the residuals, and the robust LM test rejects the null of no first-order autocorrelation in the output equation ($p=0.002$). This rejection disappears with the five dummies. Impulse dummies set the residuals of these quarters to zero, so the estimated VAR coefficients and $\Sigma$ are the same as when these quarters are dropped as dependent observations. \citet{LenzaPrimiceri2022} show that dropping the pandemic observations is acceptable for parameter estimation, but not for forecasting, because it understates uncertainty. Our IRFs and FEVD depend only on the parameters, so the forecasting issue does not arise here. A consequence of this choice is that the model does not decompose the Covid recession itself: it is absorbed by the dummies (Section~\ref{sec:episodes}). As a robustness check, we also estimate the model on data ending in 2019Q4; the results are close to the baseline (Section~\ref{sec:robust}), in line with \citet{LenzaPrimiceri2022}.
+
+\subsection{Trends}
+
+Following the project instructions, the unemployment rate enters without transformation. In the baseline, we do not detrend output growth either. BQ removed a break in mean output growth in 1974 and a linear trend in unemployment. We use their treatment to replicate their results and as a robustness check. Among the choices we examine, it has the largest effect on the results (Section~\ref{sec:robust}).
+
+\FloatBarrier
+%==========================================================================
+\section{Full-sample results}\label{sec:results}
+%==========================================================================
+
+\subsection{Impulse responses}
+
+Figure~\ref{fig:irf} shows the responses of the log level of output and of the unemployment rate to one-standard-deviation supply and demand shocks, with 68\% and 90\% bootstrap bands.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{irf_baseline.png}
+\caption{Impulse responses, baseline VAR(5), 1949Q3--2025Q4. Output: response of the log level (cumulated growth responses), in \%. Unemployment: in percentage points. Dark and light bands: 68\% and 90\% bootstrap intervals (1{,}000 replications).}\label{fig:irf}
+\end{figure}
+
+\paragraph{Supply shock.} Output rises by 0.77\% on impact, peaks at 1.31\% after four quarters and settles at about 1.07\% in the long run (90\% band in the long run: $[0.67, 1.41]$). Unemployment falls slightly on impact ($-0.08$ pp, not significant at the 90\% level), reaches $-0.39$ pp after four quarters and then slowly returns to zero. The 90\% band excludes zero from the second quarter onward, but after five years its upper bound is close to zero (above $-0.003$ pp). A favourable supply shock thus lowers unemployment in our baseline, which differs from BQ, where unemployment initially rose (Section~\ref{sec:subsamples}).
+
+\paragraph{Demand shock.} The response of output is hump-shaped: $+0.27\%$ on impact, a peak of about $0.50\%$ after one to two quarters, and a response close to zero after about two years. The 90\% band includes zero from the fifth quarter onward (from the fourth with the moving block bootstrap, Table~\ref{tab:boot}). Unemployment falls by $0.25$ pp on impact and reaches a trough of $-0.45$ pp after three quarters. The effect then decays slowly: the 90\% band excludes zero over the ten-year horizon, although the effect is small after five years ($-0.10$ pp at 20 quarters). The demand shock therefore has a transitory effect on output, as imposed, but a persistent one on unemployment.
+
+\subsection{Variance decomposition}
+
+Table~\ref{tab:fevd} and Figure~\ref{fig:fevd} report the share of demand shocks in the forecast error variance of output and unemployment.
+
+\begin{table}[!htbp]
+\centering
+\caption{Forecast error variance decomposition: share of demand shocks (\%), baseline}\label{tab:fevd}
+\begin{tabular}{lcccccc}
+\toprule
+Horizon (quarters) & 1 & 4 & 8 & 12 & 20 & 40 \\
+\midrule
+Output (log level) & 11.0 & 14.8 & 8.8 & 6.2 & 4.0 & 2.1 \\
+Unemployment rate  & 90.2 & 67.6 & 59.2 & 57.0 & 55.8 & 55.4 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+{\footnotesize Note: the share of supply shocks is 100 minus the reported value.}
+\end{table}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{fevd_baseline.png}
+\caption{Share of demand shocks in the forecast error variance, baseline. Shaded area: 90\% bootstrap interval.}\label{fig:fevd}
+\end{figure}
+
+The answer to the question ``is the business cycle driven by demand or by supply?'' depends on the variable considered. Output fluctuations are mostly driven by supply shocks at all horizons: demand shocks explain less than 20\% of the variance of output at every horizon (15\% at one year). Unemployment fluctuations are mostly driven by demand shocks: 90\% of the one-quarter-ahead variance and still about 55\% in the long run. These point estimates are imprecise. The 90\% interval for the share of demand in output variance at one quarter goes from about 1\% to 55\%, and the long-run share of demand in unemployment variance lies roughly between 30\% and 95\%. The 90\% bands nevertheless exclude a majority of demand in output variance from seven quarters onward, and a minority of demand in unemployment variance in the first two quarters. The qualitative conclusion that demand matters more for unemployment than for output holds in all our specifications except the BQ replication, including with BQ's treatment of trends on the full sample (Sections~\ref{sec:subsamples} and~\ref{sec:robust}). In the BQ replication, the ranking is reversed at short horizons.
+
+\subsection{Historical decomposition}
+
+Figure~\ref{fig:hd} shows the cumulated contributions of each shock to the log level of output and to the unemployment rate, measured relative to the path implied by deterministic terms and initial conditions. Section~\ref{sec:episodes} discusses specific episodes. Two features stand out. Supply shocks drive the slow-moving swings in the level of output, in particular a decline after 2008. Demand shocks generate shorter movements in unemployment, with peaks in 1982--83 and 2009--10 and a negative contribution in the late 2010s and in 2022.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{historical_decomposition.png}
+\caption{Historical decomposition, baseline. Contributions of supply (blue) and demand (red) shocks to the log level of output (\%, top) and to the unemployment rate (pp, bottom). Shaded areas: NBER recessions.}\label{fig:hd}
+\end{figure}
+
+\FloatBarrier
+%==========================================================================
+\section{Replication of BQ and sub-sample analysis}\label{sec:subsamples}
+%==========================================================================
+
+\subsection{Replication on the original sample}
+
+BQ use real GNP and the unemployment rate of males aged 20 and over, over 1950Q2--1987Q4, with eight lags, a break in mean output growth in 1973/74 and a linear trend in unemployment. We apply the same sample, lag length and treatment of trends to our series (real GDP per capita and the total unemployment rate, current data vintage). The replication is therefore approximate. Figure~\ref{fig:bq} shows the results. Most qualitative features of the original paper are reproduced. The response of output to a demand shock is hump-shaped, peaks at about 1.2\% after two quarters and vanishes after about four years. Following a favourable supply shock, unemployment first \emph{increases}, by up to 0.4 pp, before returning to zero, as in BQ. The response of output to a supply shock reaches a plateau of about 0.5\%, but, unlike in BQ, only after an initial decline. The variance decomposition is close to BQ's: demand shocks account for 96\% of the variance of output at one quarter and 93\% at one year (Table~\ref{tab:sub}), against 99\% and 98\% in BQ's base case (BQ, 1989, Table~2).
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.8\textwidth]{irf_BQ_original_1950Q2_1987Q4_p_8_BQ_detrending_.png}
+\caption{Replication of BQ: 1950Q2--1987Q4, VAR(8), break in mean output growth in 1974 and linear trend in unemployment. 68\% and 90\% bootstrap bands (500 replications).}\label{fig:bq}
+\end{figure}
+
+\subsection{Sub-samples}
+
+We then estimate the baseline specification on several sub-samples: 1948--1983 (before the Great Moderation, whose start is usually dated around 1984; \citealp{McConnellPerezQuiros2000}), 1984--2019 (Great Moderation, before Covid), 1984--2025 and 2000--2025. Table~\ref{tab:sub} summarises the variance decompositions, Figure~\ref{fig:overlay} compares the point estimates of the IRFs, and Figures~\ref{fig:sub1}--\ref{fig:sub2} show the IRFs with confidence bands. All sub-samples use five lags, and in none of them does the robust LM test with four lags reject the null of no autocorrelation at the 5\% level (Table~\ref{tab:subdiag}). Section~\ref{sec:robust} re-estimates them with the lag length selected by the AIC on each sub-sample.
+
+\begin{table}[H]
+\centering
+\caption{Share of demand shocks in the forecast error variance (\%), by sample}\label{tab:sub}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Output} & \multicolumn{3}{c}{Unemployment} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Sample & $h=1$ & $h=4$ & $h=40$ & $h=1$ & $h=4$ & $h=40$ \\
+\midrule
+Baseline, 1949--2025 & 11.0 & 14.8 & 2.1 & 90.2 & 67.6 & 55.4 \\
+BQ replication, 1950--1987 & 96.0 & 93.2 & 52.0 & 25.7 & 55.7 & 70.8 \\
+1948--1983 & 23.6 & 20.5 & 2.5 & 96.3 & 66.2 & 31.5 \\
+1984--2019 & 2.5 & 4.6 & 2.2 & 90.2 & 62.7 & 53.8 \\
+1984--2025 & 1.6 & 2.6 & 1.1 & 89.3 & 57.7 & 44.1 \\
+2000--2025 & 0.5 & 0.4 & 0.9 & 67.3 & 26.2 & 20.9 \\
+\bottomrule
+\end{tabular}
+\end{table}
+
+\begin{figure}[H]
+\centering
+\includegraphics[width=0.8\textwidth]{irf_subsamples_overlay.png}
+\caption{Point estimates of the impulse responses across samples (one-standard-deviation shocks). BQ replication: VAR(8) with BQ's treatment of trends; other samples: VAR(5).}\label{fig:overlay}
+\end{figure}
+
+Three results emerge.
+
+\paragraph{The role of demand in output fluctuations has declined.} Before 1984, a demand shock raises output by about 0.5\% on impact and 0.8\% at the peak, and demand shocks explain about 20\% of output variance at one year. After 1984, the impact effect falls to less than 0.1\%, the peak to 0.25\% or less, and the share of demand in output variance to about 5\% or less at all horizons. Since shocks are one standard deviation, part of the decline in the impulse responses reflects smaller shocks after 1984; the variance shares, which do not depend on the size of the shocks, show the same decline. This is consistent with the Great Moderation literature. \citet{CGG2000} relate the greater macroeconomic stability after 1979 to a change in the monetary policy rule, while \citet{StockWatson2002} attribute 20--30\% of the decline in output volatility to improved policy and most of the remainder to smaller shocks (``good luck''). Our bivariate model cannot distinguish between these explanations.
+\paragraph{Demand still matters for unemployment, but less in the recent period.} The share of demand in the short-run variance of unemployment remains close to 90\% until 2019, but its long-run share falls from 54\% (1984--2019) to 44\% (1984--2025) and 21\% (2000--2025). In the most recent sample, the response of unemployment to supply shocks is more persistent: $-0.36$ pp after three years, against $-0.18$ pp in the baseline.
+
+\paragraph{Small samples call for caution.} The 2000--2025 sample contains 99 observations for 16 regressors per equation (constant, five dummies and ten lagged values). The 90\% band for the output response to a demand shock includes zero at all horizons, and the response of output to demand is even slightly negative on impact. Moreover, the long-run restriction relies on an estimate of $A(1)$, the sum of the autoregressive coefficients, which is imprecise in short samples \citep{FaustLeeper1997}. Finally, the differences between the 1948--1983 and 1984--2019 estimates, in particular for the response of output to demand shocks, indicate that the parameters are not stable over time. Some sub-sample results also depend on the lag length: with the lag length selected by the AIC (Section~\ref{sec:robust}), the long-run share of demand in unemployment variance on 1948--1983 is 50\% instead of 31\%.
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{irf_Pre_Great_Moderation_1948_1983.png}\hfill
+\includegraphics[width=0.5\textwidth]{irf_Great_Moderation_pre_Covid_1984_2019.png}
+\caption{Impulse responses, 1948--1983 (left) and 1984--2019 (right). 68\% and 90\% bootstrap bands (500 replications).}\label{fig:sub1}
+\end{figure}
+
+\begin{figure}[!htbp]
+\centering
+\includegraphics[width=0.5\textwidth]{irf_1984_2025_Covid_dummies_.png}\hfill
+\includegraphics[width=0.5\textwidth]{irf_Recent_2000_2025_Covid_dummies_.png}
+\caption{Impulse responses, 1984--2025 (left) and 2000--2025 (right), with Covid dummies. 68\% and 90\% bootstrap bands (500 replications).}\label{fig:sub2}
+\end{figure}
+
+\FloatBarrier
+%==========================================================================
+\section{Robustness}\label{sec:robust}
+%==========================================================================
+
+Table~\ref{tab:rob} reports the variance decompositions under alternative specifications, and Table~\ref{tab:subdiag} the corresponding diagnostics.
+
+\begin{table}[!htbp]
+\centering
+\caption{Robustness: share of demand shocks in the forecast error variance (\%)}\label{tab:rob}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{3}{c}{Output} & \multicolumn{3}{c}{Unemployment} \\
+\cmidrule(lr){2-4}\cmidrule(lr){5-7}
+Specification & $h=1$ & $h=4$ & $h=40$ & $h=1$ & $h=4$ & $h=40$ \\
+\midrule
+Baseline & 11.0 & 14.8 & 2.1 & 90.2 & 67.6 & 55.4 \\
+\addlinespace
+\multicolumn{7}{l}{\emph{Lag length}} \\
+\quad $p=4$ & 11.0 & 14.5 & 3.7 & 91.7 & 68.7 & 56.0 \\
+\quad $p=8$ & 15.7 & 20.7 & 2.8 & 94.2 & 73.3 & 57.4 \\
+\addlinespace
+\multicolumn{7}{l}{\emph{Population measure}} \\
+\quad CNP16OV without correction & 12.5 & 16.0 & 2.3 & 92.2 & 70.8 & 58.0 \\
+\quad BEA total population & 11.8 & 17.9 & 3.6 & 90.7 & 70.2 & 62.8 \\
+\addlinespace
+\multicolumn{7}{l}{\emph{Covid}} \\
+\quad Sample ending in 2019Q4 & 12.8 & 16.6 & 2.0 & 91.6 & 69.3 & 50.1 \\
+\addlinespace
+\multicolumn{7}{l}{\emph{Trends}} \\
+\quad BQ detrending (break 1974, trend in $u$) & 31.4 & 39.1 & 11.7 & 99.6 & 88.6 & 83.2 \\
+\addlinespace
+\multicolumn{7}{l}{\emph{Sub-samples, lag length selected by the AIC}} \\
+\quad 1948--1983 ($p=3$) & 22.3 & 23.2 & 7.4 & 95.1 & 65.5 & 50.4 \\
+\quad 1984--2019 ($p=3$) & 1.6 & 3.9 & 2.0 & 89.0 & 62.2 & 51.9 \\
+\quad 1984--2025 ($p=4$) & 1.0 & 2.2 & 1.3 & 87.9 & 59.9 & 46.7 \\
+\quad 2000--2025 ($p=7$) & 8.9 & 1.2 & 0.3 & 48.9 & 14.3 & 15.4 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+{\footnotesize Note: baseline = VAR(5) on 1949Q3--2025Q4, corrected CNP16OV, Covid dummies 2020Q1--2021Q1, no detrending. Each line in the first four blocks changes one element of the baseline. Last block: to be compared with the corresponding five-lag estimates in Table~\ref{tab:sub}; AIC computed with at most eight lags.}
+\end{table}
+
+\begin{table}[!htbp]
+\centering
+\caption{Diagnostics by specification}\label{tab:subdiag}
+\begin{tabular}{lcccc}
+\toprule
+Specification & $n$ & Max.\ root & Portmanteau & Robust LM(4) \\
+\midrule
+Baseline & 306 & 0.927 & 0.002 & 0.342 \\
+BQ replication 1950--1987 ($p=8$) & 143 & 0.861 & 0.030 & 0.018 \\
+1948--1983 & 138 & 0.960 & 0.078 & 0.171 \\
+1984--2019 & 139 & 0.907 & 0.008 & 0.088 \\
+1984--2025 & 163 & 0.920 & 0.014 & 0.346 \\
+2000--2025 & 99 & 0.928 & 0.044 & 0.115 \\
+Sample ending in 2019Q4 & 282 & 0.944 & 0.003 & 0.136 \\
+$p=4$ & 307 & 0.906 & 0.000 & 0.134 \\
+$p=8$ & 303 & 0.913 & 0.000 & 0.243 \\
+BQ detrending & 306 & 0.920 & 0.003 & 0.320 \\
+CNP16OV without correction & 306 & 0.929 & 0.006 & 0.343 \\
+BEA total population & 306 & 0.925 & 0.001 & 0.144 \\
+\addlinespace
+\multicolumn{5}{l}{\emph{Sub-samples, lag length selected by the AIC}} \\
+1948--1983 ($p=3$) & 140 & 0.898 & 0.068 & 0.076 \\
+1984--2019 ($p=3$) & 141 & 0.879 & 0.008 & 0.265 \\
+1984--2025 ($p=4$) & 164 & 0.898 & 0.021 & 0.327 \\
+2000--2025 ($p=7$) & 97 & 0.931 & 0.128 & 0.573 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+{\footnotesize Note: $p$-values. Robust LM(4): smallest $p$-value of the two equations. All VARs are stable (maximum modulus of the companion matrix eigenvalues below one).}
+\end{table}
+
+\paragraph{Lag length, population measure and Covid.} The results are stable along these three dimensions. The share of demand in output variance at one year ranges from 14.5\% to 20.7\%, and the share of demand in unemployment variance from 90\% to 94\% at one quarter and from 50\% to 63\% in the long run. In particular, the results do not depend on the correction of the population controls. The sample ending in 2019 gives similar results, which suggests that the Covid dummies do not drive the estimates.
+
+\paragraph{Treatment of trends.} Applying BQ's treatment of trends to the full sample raises the share of demand in output variance at one year from 15\% to 39\%, and its long-run share in unemployment variance from 55\% to 83\%. Supply shocks nevertheless remain the main driver of output variance at all horizons, and demand shocks the main driver of unemployment variance. BQ report a similar sensitivity on their sample: the share of demand in output variance at four quarters is 98\% with both the break and the trend, and 39\% with neither (BQ, 1989, Tables~2 and 2A--2C). The sample period also matters: with BQ's treatment of trends, the share is 93\% on their sample and 39\% on the full sample. The gap between our baseline and the original paper therefore reflects both the treatment of low-frequency movements and the sample period. \citet{Fernald2007} shows, in a VAR in labour productivity growth and hours identified with a long-run restriction, that the results are driven by low-frequency correlations and change once breaks in trend productivity growth are allowed for. The same mechanism applies here: when breaks in trend output growth, such as the slowdown of the early 1970s, are left in the data, the long-run restriction attributes these low-frequency movements to the supply shock, the only shock allowed to have a permanent effect on output. Detrending removes them and leaves more room for demand. Neither choice is neutral: detrending requires choosing the dates of the breaks a priori, while not detrending lets the VAR attribute unmodelled trends to supply shocks. We therefore report both.
+
+\paragraph{Lag length in the sub-samples.} The AIC selects three lags on 1948--1983 and 1984--2019, four on 1984--2025 and seven on 2000--2025. For the two samples starting in 1984, the shares of demand differ by at most 2.6 points from the five-lag estimates (Table~\ref{tab:sub}). Two results change. On 1948--1983, the long-run share of demand in unemployment variance rises from 31.5\% to 50.4\%, so the comparison of long-run unemployment shares before and after 1984 depends on the lag length. On 2000--2025, with seven lags and 97 observations for 20 regressors per equation, the share of demand in unemployment variance falls further, to 49\% on impact and 15\% in the long run, while its share in output variance at one quarter rises from 0.5\% to 8.9\%. The two main sub-sample results hold with both lag lengths: the share of demand in output variance at one year is lower after 1984 (below 5\% against 20--23\%), and the long-run share of demand in unemployment variance is lowest on 2000--2025.
+
+\paragraph{Diagnostics.} The robust LM test does not reject the null of no autocorrelation at the 5\% level in any specification except the BQ replication ($p=0.018$), which we keep in its original form for comparability. The portmanteau test rejects in 13 of the 16 specifications. Since the robust test does not reject, we attribute these rejections to heteroskedasticity, which the portmanteau test does not allow for (Section~\ref{sec:resid}).
+
+\FloatBarrier
+%==========================================================================
+\section{Episodes}\label{sec:episodes}
+%==========================================================================
+
+Table~\ref{tab:episodes} decomposes the change in output and unemployment between the peak and the trough of each NBER recession covered by the estimation sample.
+
+\begin{table}[!htbp]
+\centering
+\caption{Contributions of supply and demand shocks during NBER recessions (peak to trough)}\label{tab:episodes}
+\begin{tabular}{lcccccc}
+\toprule
+ & \multicolumn{2}{c}{Output (\%)} & \multicolumn{4}{c}{Unemployment (pp)} \\
+\cmidrule(lr){2-3}\cmidrule(lr){4-7}
+Recession & Supply & Demand & Supply & Demand & Other & Actual \\
+\midrule
+1953Q2--1954Q2 & $-3.08$ & $-2.46$ & 1.43 & 1.89 & $-0.09$ & 3.23 \\
+1957Q3--1958Q2 & $-2.49$ & $-2.93$ & 0.87 & 2.28 & $-0.02$ & 3.13 \\
+1960Q2--1961Q1 & $-1.21$ & $-1.37$ & 0.59 & 0.98 & $-0.01$ & 1.57 \\
+1969Q4--1970Q4 & $-2.84$ & $-1.45$ & 1.21 & 1.06 & 0.00 & 2.27 \\
+1973Q4--1975Q1 & $-6.18$ & $-1.87$ & 2.18 & 1.32 & 0.00 & 3.50 \\
+1980Q1--1980Q3 & $-2.87$ & $-1.09$ & 0.71 & 0.66 & 0.00 & 1.37 \\
+1981Q3--1982Q4 & $-4.29$ & $-2.18$ & 0.92 & 2.35 & 0.00 & 3.27 \\
+1990Q3--1991Q1 & $-2.44$ & $-0.38$ & 0.63 & 0.27 & 0.00 & 0.90 \\
+2001Q1--2001Q4 & $-1.13$ & $-0.74$ & 0.81 & 0.46 & 0.00 & 1.27 \\
+2007Q4--2009Q2 & $-4.74$ & $-3.63$ & 1.13 & 3.37 & 0.00 & 4.50 \\
+2019Q4--2020Q2 & 0.34 & $-0.51$ & $-0.27$ & 0.37 & 9.31 & 9.40 \\
+\bottomrule
+\end{tabular}
+
+\vspace{3pt}
+{\footnotesize Note: change in the contribution of each shock between the peak and the trough. ``Other'': deterministic terms (including Covid dummies) and initial conditions.}
+\end{table}
+
+\paragraph{1973--75 and 1990--91: mainly supply-driven recessions.} Both recessions coincide with oil price shocks. Supply shocks account for $-6.2\%$ of output against $-1.9\%$ for demand in 1973--75, and for $-2.4\%$ against $-0.4\%$ in 1990--91, as well as for most of the rise in unemployment. In 1975Q1, however, the model identifies a negative demand shock of 4.3 standard deviations, which raises the demand contribution to unemployment at the end of the recession.
+
+\paragraph{1981--82: a demand-driven rise in unemployment.} Demand shocks account for 2.35 of the 3.27 pp increase in unemployment, consistent with the monetary tightening of the Volcker disinflation, and the demand contribution to unemployment peaks at 3.1 pp in 1982Q4. The fall in output is nevertheless attributed mostly to supply shocks ($-4.3\%$ against $-2.2\%$). This illustrates the tendency of the model to load slow-moving output declines onto supply shocks (Section~\ref{sec:robust}).
+
+\paragraph{2001: a mainly supply-driven recession.} After the correction of the population controls, the 2001 recession is mainly attributed to supply shocks (output $-1.1\%$ against $-0.7\%$; unemployment $+0.8$ against $+0.5$ pp). Without the correction, the January 2000 population jump appears as a negative supply shock just before the recession, and the attribution is reversed (output $-0.6\%$ supply against $-1.2\%$ demand; unemployment $+0.5$ against $+0.7$ pp). This episode shows that data treatment can change the narrative even when aggregate results are unaffected.
+
+\paragraph{2007--09 and its aftermath.} Output losses come from both shocks ($-4.7\%$ supply, $-3.6\%$ demand), but the increase in unemployment is mostly due to demand (3.4 of 4.5 pp). After the recession, the two contributions diverge (Figure~\ref{fig:hd}). The contribution of demand to unemployment peaks at 2.6 pp in 2009Q4 and becomes negative by 2013. The contribution of supply rises to 2.4 pp in 2011--12 and only returns to zero around 2023. On the output side, the supply contribution falls from about $+11\%$ at the end of 2007 to about $-2.5\%$ in 2017: the model attributes the post-crisis slowdown in output to a sequence of negative supply shocks. A persistent rise in unemployment after a demand-driven recession is what hysteresis would produce \citep{BlanchardSummers1986}. Since demand shocks cannot have permanent effects on output in this model, such a persistent effect would be attributed to supply shocks by construction.
+
+\paragraph{Covid and the post-pandemic period.} With impulse dummies from 2020Q1 to 2021Q1, the model does not decompose the Covid recession: 9.3 of the 9.4 pp increase in unemployment are attributed to the deterministic terms, that is, essentially to the dummies. The pandemic was simultaneously a supply shock (lockdowns, disruptions) and a demand shock (precautionary saving, collapse of services demand), and a model with two shocks identified by a long-run restriction is not designed to separate them. The post-pandemic period is more informative. The model identifies large positive demand shocks in 2021Q4 ($+1.8$ standard deviations) and 2022Q2 ($+1.4$) and a negative supply shock in 2022Q1 ($-1.4$). By 2022Q3, demand shocks contribute $+2.5\%$ to the level of output and $-3.2$ pp to unemployment, the largest negative demand contribution to unemployment in the sample. This combination of demand pressure and supply constraints is in line with \citet{BernankeBlanchard2023}, who attribute most of the 2021--2022 inflation surge to price shocks driven by strong demand and sectoral supply constraints, with a growing role for labour market tightness. Our bivariate model contains no information on prices.
+
+%==========================================================================
+\section{Limitations}\label{sec:limits}
+%==========================================================================
+
+\begin{itemize}
+  \item \textbf{Two shocks only.} The model forces all disturbances into two categories. If there are several demand or supply shocks with different dynamic effects, the identified shocks are mixtures, and the decomposition is only reliable under strong conditions \citep{BQ1989,FaustLeeper1997}.
+  \item \textbf{The identifying assumption.} Demand shocks with permanent effects, through hysteresis, endogenous growth or scarring, would be classified as supply shocks. This is particularly relevant for the 2008 crisis.
+\item \textbf{Low-frequency movements.} As shown in Section~\ref{sec:robust}, results are sensitive to the treatment of trend breaks in output growth and of low-frequency movements in unemployment \citep{Fernald2007}.
+  \item \textbf{Parameter instability and small samples.} Volatility and dynamics change over the sample. Sub-sample estimates are informative about these changes, but estimates on recent samples are imprecise, and some of them depend on the lag length (Section~\ref{sec:robust}).
+  \item \textbf{Inference.} The baseline bands rely on an iid bootstrap, although the residual variance falls after 1984. The moving block bootstrap gives close bands (Table~\ref{tab:boot}), but neither scheme is designed for a break in the unconditional variance, and neither corrects the small-sample bias of the VAR coefficients.
+  \item \textbf{Covid.} The pandemic is treated with dummies and is therefore not decomposed.
+\end{itemize}
+
+%==========================================================================
+\section{Conclusion}\label{sec:conclusion}
+%==========================================================================
+
+Revisiting \citet{BQ1989} with data up to 2025, we find that the answer to ``demand or supply?'' depends on the variable and on the period. Over the full sample, supply disturbances drive most output fluctuations, while demand disturbances drive most unemployment fluctuations. The contribution of demand to output fluctuations has declined since the mid-1980s, consistent with the Great Moderation, and recent samples point to a growing role of supply disturbances for unemployment as well, although these estimates are imprecise. The original BQ result, where demand dominates short-run output fluctuations, is approximately reproduced on their sample with their treatment of trends, and our robustness analysis shows that both this treatment and the sample period contribute to the difference. Finally, the historical decomposition attributes the oil-shock recessions mainly to supply, the increases in unemployment during the Volcker disinflation and the Great Recession mainly to demand, and shows a persistent supply contribution after 2008 and a negative demand contribution to unemployment in 2021--2022.
+
+
+%==========================================================================
+\begin{thebibliography}{99}
+%==========================================================================
+
+\bibitem[Bernanke and Blanchard(2025)]{BernankeBlanchard2023}
+Bernanke, B. S. and Blanchard, O. J. (2025). What caused the US pandemic-era inflation? \emph{American Economic Journal: Macroeconomics}, 17(3), 1--35.
+
+\bibitem[Blanchard and Quah(1989)]{BQ1989}
+Blanchard, O. J. and Quah, D. (1989). The dynamic effects of aggregate demand and supply disturbances. \emph{American Economic Review}, 79(4), 655--673.
+
+\bibitem[Blanchard and Summers(1986)]{BlanchardSummers1986}
+Blanchard, O. J. and Summers, L. H. (1986). Hysteresis and the European unemployment problem. \emph{NBER Macroeconomics Annual}, 1, 15--90.
+
+\bibitem[Br\"uggemann et al.(2016)]{BJT2016}
+Br\"uggemann, R., Jentsch, C. and Trenkler, C. (2016). Inference in VARs with conditional heteroskedasticity of unknown form. \emph{Journal of Econometrics}, 191(1), 69--85.
+
+\bibitem[Clarida et al.(2000)]{CGG2000}
+Clarida, R., Gal\'i, J. and Gertler, M. (2000). Monetary policy rules and macroeconomic stability: evidence and some theory. \emph{Quarterly Journal of Economics}, 115(1), 147--180.
+
+\bibitem[Faust and Leeper(1997)]{FaustLeeper1997}
+Faust, J. and Leeper, E. M. (1997). When do long-run identifying restrictions give reliable results? \emph{Journal of Business \& Economic Statistics}, 15(3), 345--353.
+
+\bibitem[Fernald(2007)]{Fernald2007}
+Fernald, J. G. (2007). Trend breaks, long-run restrictions, and contractionary technology improvements. \emph{Journal of Monetary Economics}, 54(8), 2467--2485.
+
+\bibitem[Gon\c{c}alves and Kilian(2004)]{GoncalvesKilian2004}
+Gon\c{c}alves, S. and Kilian, L. (2004). Bootstrapping autoregressions with conditional heteroskedasticity of unknown form. \emph{Journal of Econometrics}, 123(1), 89--120.
+
+\bibitem[Kilian(1998)]{Kilian1998}
+Kilian, L. (1998). Small-sample confidence intervals for impulse response functions. \emph{Review of Economics and Statistics}, 80(2), 218--230.
+
+\bibitem[Lenza and Primiceri(2022)]{LenzaPrimiceri2022}
+Lenza, M. and Primiceri, G. E. (2022). How to estimate a vector autoregression after March 2020. \emph{Journal of Applied Econometrics}, 37(4), 688--699.
+
+\bibitem[L\"utkepohl(2005)]{Lutkepohl2005}
+L\"utkepohl, H. (2005). \emph{New Introduction to Multiple Time Series Analysis}. Springer.
+
+\bibitem[McConnell and Perez-Quiros(2000)]{McConnellPerezQuiros2000}
+McConnell, M. M. and Perez-Quiros, G. (2000). Output fluctuations in the United States: what has changed since the early 1980's? \emph{American Economic Review}, 90(5), 1464--1476.
+
+\bibitem[Stock and Watson(2002)]{StockWatson2002}
+Stock, J. H. and Watson, M. W. (2002). Has the business cycle changed and why? \emph{NBER Macroeconomics Annual}, 17, 159--230.
+
+\bibitem[Wooldridge(1991)]{Wooldridge1991}
+Wooldridge, J. M. (1991). On the application of robust, regression-based diagnostics to models of conditional means and conditional variances. \emph{Journal of Econometrics}, 47(1), 5--46.
+
+\end{thebibliography}
+
+\end{document}
