@@ -74,7 +74,7 @@ The script only uses base R. From the repository folder:
 Rscript blanchard_quah.R
 ```
 
-It reads the series from `data/` (and downloads any missing one from FRED, recording the download date in `data/vintage.csv`) and writes all figures and tables to `results/`. The full run, including the bootstrap (1,000 replications for the baseline, 500 for each sub-sample), takes about 25 seconds with R 4.3 and reproduces every table in `results/` exactly. To compile the report, run `pdflatex` twice in `report/`; the figures are read from `results/`.
+It reads the series from `data/` (and downloads any missing one from FRED, recording the download date in `data/vintage.csv`) and writes all figures and tables to `results/`. The full run, including the bootstrap (1,000 replications for the baseline, 500 for each sub-sample), takes about 20 seconds with R 4.6.2 (the latest release) and reproduces every table in `results/` exactly. To compile the report, run `pdflatex` twice in `report/`; the figures are read from `results/`.
 
 ## Limits
 
