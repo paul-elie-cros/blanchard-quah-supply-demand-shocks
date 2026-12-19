@@ -83,6 +83,17 @@ cat("Project folder:", project_dir, "\n")
 ## B230RC0Q173SBEA : Population (midperiod, thousands), BEA, quarterly
 ##                   -> only used as a robustness check
 
+## Download dates are kept in data/vintage.csv, next to the series, because a
+## file's modification date changes when the repository is cloned or copied.
+vintage_file <- function(dir = cfg$data_dir) file.path(dir, "vintage.csv")
+record_vintage <- function(id, date, dir = cfg$data_dir) {
+  f <- vintage_file(dir)
+  v <- if (file.exists(f)) read.csv(f, stringsAsFactors = FALSE) else
+    data.frame(series = character(0), downloaded = character(0))
+  v <- rbind(v[v$series != id, ], data.frame(series = id, downloaded = format(date)))
+  write.csv(v, f, row.names = FALSE)
+}
+
 read_fred <- function(id, dir = cfg$data_dir) {
   f <- file.path(dir, paste0(id, ".csv"))
   if (!file.exists(f)) {
@@ -92,6 +103,7 @@ read_fred <- function(id, dir = cfg$data_dir) {
                    error = function(e) FALSE, warning = function(w) FALSE)
     if (!ok) { if (file.exists(f)) file.remove(f)
       message("  -> could not download ", id); return(NULL) }
+    record_vintage(id, Sys.Date(), dir)
   }
   d <- read.csv(f, stringsAsFactors = FALSE, na.strings = c(".", ""))
   names(d)[1:2] <- c("date", "value")
@@ -188,6 +200,22 @@ cat("\nData:", qlab(min(dat$tq)), "-", qlab(max(dat$tq)), "(", nrow(dat), "quart
     "population measure:", cfg$pop, "\n")
 write.csv(transform(dat, quarter = qlab(tq)), file.path(cfg$out_dir, "data_used.csv"),
           row.names = FALSE)
+
+## Augmented Dickey-Fuller test on the unemployment rate (constant, 4 lags):
+## t-statistic of rho in  du_t = a + rho * u_{t-1} + sum_i g_i du_{t-i} + e_t.
+## 5% critical value with a constant: about -2.87 (1%: -3.44, 10%: -2.57).
+adf_t <- function(u, k = 4) {
+  du <- diff(u); n <- length(du)
+  y  <- du[(k + 1):n]
+  X  <- cbind(1, u[(k + 1):n], sapply(1:k, function(i) du[(k + 1 - i):(n - i)]))
+  f  <- lm.fit(X, y)
+  s2 <- sum(f$residuals^2) / (length(y) - ncol(X))
+  unname(f$coefficients[2] / sqrt(s2 * solve(crossprod(X))[2, 2]))
+}
+adf <- data.frame(sample = c("Full sample", "Ending in 2019Q4"),
+                  t_stat = round(c(adf_t(dat$u), adf_t(dat$u[dat$tq < 2020])), 2))
+write.csv(adf, file.path(cfg$out_dir, "adf_unemployment.csv"), row.names = FALSE)
+cat("ADF test on unemployment (constant, 4 lags):\n"); print(adf, row.names = FALSE)
 
 
 ## NBER recessions (peak, trough) - used for shading and the episode table
@@ -753,10 +781,12 @@ invisible(dev.off())
 ## Data vintage: FRED series are revised over time, so results depend on the
 ## download date. The CSV files in "data/" are the exact vintage used; keep them
 ## with the code to make the results reproducible.
+vint_all <- if (file.exists(vintage_file())) read.csv(vintage_file(), stringsAsFactors = FALSE) else
+  data.frame(series = character(0), downloaded = character(0))
 vint <- do.call(rbind, lapply(c("GDPC1", "CNP16OV", "UNRATE", "B230RC0Q173SBEA"), function(id) {
-  f <- file.path(cfg$data_dir, paste0(id, ".csv"))
-  if (!file.exists(f)) return(NULL)
-  data.frame(series = id, downloaded = format(file.info(f)$mtime, "%Y-%m-%d"))
+  if (!file.exists(file.path(cfg$data_dir, paste0(id, ".csv")))) return(NULL)
+  d <- vint_all$downloaded[vint_all$series == id]
+  data.frame(series = id, downloaded = if (length(d)) d[1] else "unknown")
 }))
 write.csv(vint, file.path(cfg$out_dir, "data_vintage.csv"), row.names = FALSE)
 cat("Data vintage (download dates):\n"); print(vint, row.names = FALSE)

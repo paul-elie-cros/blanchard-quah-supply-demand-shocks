@@ -18,7 +18,7 @@ This is our applied project for the Macroeconomics course of the M2 Economics of
 
 ## Data
 
-All series come from FRED and are included in `data/` (vintage of 15 December 2026, so that the results can be reproduced exactly):
+All series come from FRED and are included in `data/`, with their download dates in `data/vintage.csv` (15 December 2026), so that the results can be reproduced exactly:
 
 | series | description | use |
 |---|---|---|
@@ -59,7 +59,7 @@ Results are robust to the lag length (4 or 8), the population measure (uncorrect
 
 ```
 ├── blanchard_quah.R                 the full analysis (base R, no package needed)
-├── data/                            FRED series, vintage used for the report
+├── data/                            FRED series and their download dates (vintage.csv)
 ├── results/                         every figure and table produced by the script
 └── report/
     ├── blanchard_quah_report.tex    LaTeX source of the report
@@ -74,7 +74,7 @@ The script only uses base R. From the repository folder:
 Rscript blanchard_quah.R
 ```
 
-It reads the series from `data/` (and downloads any missing one from FRED) and writes all figures and tables to `results/`. The bootstrap (1,000 replications for the baseline, 500 for each sub-sample) is the slowest part of the run. To compile the report, run `pdflatex` twice in `report/`; the figures are read from `results/`.
+It reads the series from `data/` (and downloads any missing one from FRED, recording the download date in `data/vintage.csv`) and writes all figures and tables to `results/`. The full run, including the bootstrap (1,000 replications for the baseline, 500 for each sub-sample), takes about 25 seconds with R 4.3 and reproduces every table in `results/` exactly. To compile the report, run `pdflatex` twice in `report/`; the figures are read from `results/`.
 
 ## Limits
 
